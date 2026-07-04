@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Reference — args, kwargs, decorators, Pydantic, FastAPI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14161a;
+    --panel:#1b1e24;
+    --panel-2:#20242b;
+    --ink:#e8e6e1;
+    --muted:#9aa0ac;
+    --line:#2c313a;
+    --teal:#7dd3c0;
+    --amber:#e8b563;
+    --violet:#b39ddb;
+    --rose:#e08a8a;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.6;
+  }
+  ::selection{background:var(--teal); color:#0c0f12;}
+
+  /* Spine: the connecting thread through the 5 concepts */
+  .spine{
+    position:fixed;
+    top:0; bottom:0; left:calc(50% - 420px);
+    width:2px;
+    background:linear-gradient(to bottom, transparent, var(--line) 4%, var(--line) 96%, transparent);
+    z-index:0;
+  }
+  @media (max-width:900px){ .spine{ left:28px; } }
+
+  .wrap{ max-width:840px; margin:0 auto; padding:0 24px; position:relative; z-index:1;}
+
+  header.hero{
+    padding:100px 0 70px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:8px;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    color:var(--teal);
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    margin:0 0 18px;
+  }
+  h1{
+    font-family:var(--mono);
+    font-size:clamp(28px,5vw,44px);
+    font-weight:700;
+    margin:0 0 20px;
+    line-height:1.15;
+    letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--muted); font-weight:500;}
+  .hero p{
+    color:var(--muted);
+    font-size:16px;
+    max-width:560px;
+    margin:0;
+  }
+  .path{
+    margin-top:36px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    font-family:var(--mono);
+    font-size:12.5px;
+  }
+  .path a{
+    color:var(--ink);
+    text-decoration:none;
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:20px;
+    background:var(--panel);
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .path a:hover{ border-color:var(--teal); color:var(--teal); }
+
+  section.concept{
+    padding:64px 0;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  section.concept:last-of-type{ border-bottom:none; }
+
+  .tag{
+    position:absolute;
+    left:-64px;
+    top:64px;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--bg);
+    background:var(--teal);
+    width:38px; height:38px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700;
+  }
+  @media (max-width:900px){ .tag{ left:-52px; width:32px; height:32px; font-size:12px; } }
+  @media (max-width:640px){ .tag{ display:none; } }
+
+  .concept h2{
+    font-family:var(--mono);
+    font-size:26px;
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .concept .sub{
+    color:var(--muted);
+    font-size:15px;
+    margin:0 0 28px;
+  }
+  .concept p{ margin:0 0 18px; color:#d3d1cc; font-size:15.5px; }
+  .concept p code, li code{
+    font-family:var(--mono);
+    background:var(--panel-2);
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:0.9em;
+    color:var(--amber);
+  }
+
+  pre{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 22px;
+    overflow-x:auto;
+    margin:0 0 22px;
+    position:relative;
+  }
+  pre code{
+    font-family:var(--mono);
+    font-size:13.5px;
+    line-height:1.65;
+    color:var(--ink);
+    white-space:pre;
+  }
+  .kw{color:var(--violet);}
+  .str{color:var(--amber);}
+  .cm{color:var(--muted); font-style:italic;}
+  .fn{color:var(--teal);}
+  .dec{color:var(--rose);}
+
+  .copy-btn{
+    position:absolute;
+    top:10px; right:10px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted);
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    padding:4px 10px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  .copy-btn:hover{ color:var(--ink); border-color:var(--teal); }
+
+  .callout{
+    border-left:3px solid var(--teal);
+    background:var(--panel);
+    padding:14px 18px;
+    border-radius:0 8px 8px 0;
+    font-size:14.5px;
+    color:#c8d8d4;
+    margin:0 0 22px;
+  }
+  .callout b{ color:var(--teal); font-family:var(--mono); font-weight:600; }
+
+  ul{ padding-left:20px; margin:0 0 18px; }
+  li{ margin-bottom:8px; color:#d3d1cc; font-size:15px; }
+
+  .link-forward{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--muted);
+    margin-top:8px;
+  }
+  .link-forward a{ color:var(--teal); text-decoration:none; }
+  .link-forward a:hover{ text-decoration:underline; }
+
+  footer{
+    padding:60px 0 100px;
+    text-align:center;
+    color:var(--muted);
+    font-family:var(--mono);
+    font-size:13px;
+  }
+  footer a{ color:var(--teal); }
+</style>
+</head>
+<body>
+
+<div class="spine"></div>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">personal reference · updated for one long study day</p>
+    <h1>Five concepts, <span>one stack</span></h1>
+    <p>args and kwargs feed decorators. Decorators are the syntax FastAPI is built on. Pydantic validates what flows through it all. This page keeps them in the order they actually connect, so a lookup here also re-teaches the shape of the whole thing.</p>
+    <div class="path">
+      <a href="#args">01 · *args</a>
+      <a href="#kwargs">02 · **kwargs</a>
+      <a href="#decorators">03 · decorators</a>
+      <a href="#pydantic">04 · Pydantic</a>
+      <a href="#fastapi">05 · FastAPI</a>
+    </div>
+  </header>
+
+  <section class="concept" id="args">
+    <div class="tag">01</div>
+    <h2>*args</h2>
+    <p class="sub">Collects extra positional arguments into a tuple.</p>
+    <p>When a function signature has <code>*args</code>, any positional arguments beyond the named ones get packed into a tuple called <code>args</code>. The name isn't special — the <code>*</code> is what matters.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">def</span> <span class="fn">total</span>(*args):
+    <span class="kw">return</span> <span class="fn">sum</span>(args)
+
+total(1, 2, 3)       <span class="cm"># 6</span>
+total(10, 20)        <span class="cm"># 30</span>
+
+<span class="cm"># unpacking a list into positional args</span>
+numbers = [4, 5, 6]
+total(*numbers)      <span class="cm"># 15</span></code></pre>
+    <div class="callout"><b>rule of thumb</b> — use <code>*args</code> when a function should accept "any number of things" without the caller naming them.</div>
+    <p class="link-forward">Pairs with → <a href="#kwargs">**kwargs</a> for the keyword side of the same idea.</p>
+  </section>
+
+  <section class="concept" id="kwargs">
+    <div class="tag">02</div>
+    <h2>**kwargs</h2>
+    <p class="sub">Collects extra keyword arguments into a dict.</p>
+    <p><code>**kwargs</code> does the same job as <code>*args</code>, but for named arguments — anything passed as <code>key=value</code> that isn't already declared in the signature lands in the <code>kwargs</code> dict.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">def</span> <span class="fn">profile</span>(**kwargs):
+    <span class="kw">for</span> key, value <span class="kw">in</span> kwargs.items():
+        <span class="fn">print</span>(<span class="str">f"{key}: {value}"</span>)
+
+profile(name=<span class="str">"Shantaram"</span>, age=<span class="str">30</span>, city=<span class="str">"Abu Dhabi"</span>)
+
+<span class="cm"># unpacking a dict into keyword args</span>
+data = {<span class="str">"name"</span>: <span class="str">"Shantaram"</span>, <span class="str">"age"</span>: <span class="str">30</span>}
+profile(**data)</code></pre>
+    <p>Both can appear together — positional first, then keyword: <code>def f(a, b, *args, **kwargs)</code>.</p>
+    <div class="callout"><b>why it matters</b> — a wrapper function needs both to forward <em>any</em> call through to the function it wraps, no matter that function's signature. That's exactly what a decorator does next.</div>
+    <p class="link-forward">Used by → <a href="#decorators">decorators</a> to wrap functions generically.</p>
+  </section>
+
+  <section class="concept" id="decorators">
+    <div class="tag">03</div>
+    <h2>Decorators</h2>
+    <p class="sub">A function that wraps another function to add behavior, without touching its code.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">def</span> <span class="fn">my_decorator</span>(func):
+    <span class="kw">def</span> <span class="fn">wrapper</span>(*args, **kwargs):
+        <span class="fn">print</span>(<span class="str">"Before call"</span>)
+        result = func(*args, **kwargs)
+        <span class="fn">print</span>(<span class="str">"After call"</span>)
+        <span class="kw">return</span> result
+    <span class="kw">return</span> wrapper
+
+<span class="dec">@my_decorator</span>
+<span class="kw">def</span> <span class="fn">greet</span>(name):
+    <span class="fn">print</span>(<span class="str">f"Hello {name}"</span>)
+
+greet(<span class="str">"Shantaram"</span>)
+<span class="cm"># Before call
+# Hello Shantaram
+# After call</span></code></pre>
+    <p><code>@my_decorator</code> is shorthand for <code>greet = my_decorator(greet)</code>. That's all a decorator is — a function that takes a function and returns a (usually wrapped) function.</p>
+    <p>A practical example — timing any function:</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">import</span> time, functools
+
+<span class="kw">def</span> <span class="fn">timer</span>(func):
+    <span class="dec">@functools.wraps</span>(func)  <span class="cm"># keeps func's real name/docstring</span>
+    <span class="kw">def</span> <span class="fn">wrapper</span>(*args, **kwargs):
+        start = time.time()
+        result = func(*args, **kwargs)
+        <span class="fn">print</span>(<span class="str">f"{func.__name__} took {time.time()-start:.4f}s"</span>)
+        <span class="kw">return</span> result
+    <span class="kw">return</span> wrapper</code></pre>
+    <div class="callout"><b>the link forward</b> — <code>@app.get("/")</code> in FastAPI is the exact same mechanism: a decorator that registers your function as the handler for a route.</div>
+    <p class="link-forward">Recognized in → <a href="#fastapi">FastAPI</a> route definitions.</p>
+  </section>
+
+  <section class="concept" id="pydantic">
+    <div class="tag">04</div>
+    <h2>Pydantic</h2>
+    <p class="sub">Validates and structures data using ordinary Python type hints.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, EmailStr, Field
+
+<span class="kw">class</span> <span class="fn">User</span>(BaseModel):
+    name: <span class="fn">str</span>
+    age: <span class="fn">int</span> = Field(gt=<span class="str">0</span>, lt=<span class="str">120</span>)
+    email: EmailStr
+    is_active: <span class="fn">bool</span> = <span class="kw">True</span>   <span class="cm"># default value</span>
+
+user = User(name=<span class="str">"Shantaram"</span>, age=<span class="str">30</span>, email=<span class="str">"a@b.com"</span>)
+<span class="fn">print</span>(user.model_dump())   <span class="cm"># -> plain dict</span>
+
+<span class="cm"># bad data raises ValidationError automatically</span>
+User(name=<span class="str">"X"</span>, age=<span class="str">"not a number"</span>, email=<span class="str">"bad-email"</span>)</code></pre>
+    <ul>
+      <li>Type hints <em>are</em> the validation rules — no separate schema to maintain.</li>
+      <li><code>Field(...)</code> adds constraints: ranges, lengths, regex, defaults.</li>
+      <li><code>.model_dump()</code> turns a model back into a plain dict (Pydantic v2).</li>
+      <li>Models can nest inside other models for structured, multi-level data.</li>
+    </ul>
+    <div class="callout"><b>why it matters</b> — FastAPI reads these same type hints to validate incoming request bodies and outgoing responses automatically, and generates docs from them for free.</div>
+    <p class="link-forward">Consumed by → <a href="#fastapi">FastAPI</a> request/response models.</p>
+  </section>
+
+  <section class="concept" id="fastapi">
+    <div class="tag">05</div>
+    <h2>FastAPI</h2>
+    <p class="sub">Where args/kwargs, decorators, and Pydantic all land — a web framework that validates requests automatically.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+<span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+
+app = FastAPI()
+
+<span class="kw">class</span> <span class="fn">Item</span>(BaseModel):
+    name: <span class="fn">str</span>
+    price: <span class="fn">float</span>
+    in_stock: <span class="fn">bool</span> = <span class="kw">True</span>
+
+<span class="dec">@app.get</span>(<span class="str">"/"</span>)
+<span class="kw">def</span> <span class="fn">read_root</span>():
+    <span class="kw">return</span> {<span class="str">"message"</span>: <span class="str">"Hello World"</span>}
+
+<span class="dec">@app.get</span>(<span class="str">"/items/{item_id}"</span>)
+<span class="kw">def</span> <span class="fn">read_item</span>(item_id: <span class="fn">int</span>, q: <span class="fn">str</span> | <span class="kw">None</span> = <span class="kw">None</span>):
+    <span class="kw">return</span> {<span class="str">"item_id"</span>: item_id, <span class="str">"q"</span>: q}
+
+<span class="dec">@app.post</span>(<span class="str">"/items/"</span>)
+<span class="kw">def</span> <span class="fn">create_item</span>(item: Item):   <span class="cm"># Pydantic validates the body</span>
+    <span class="kw">return</span> {<span class="str">"received"</span>: item}</code></pre>
+    <p>Run it, then check <code>http://127.0.0.1:8000/docs</code> for interactive, auto-generated Swagger docs — built entirely from the type hints above.</p>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code>pip install fastapi uvicorn
+uvicorn main:app --reload</code></pre>
+
+    <h2 style="margin-top:48px; font-size:20px;">Capstone — the todo API that ties all five together</h2>
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+<span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+
+app = FastAPI()
+todos = []
+
+<span class="kw">class</span> <span class="fn">Todo</span>(BaseModel):
+    title: <span class="fn">str</span>
+    done: <span class="fn">bool</span> = <span class="kw">False</span>
+
+<span class="dec">@app.post</span>(<span class="str">"/todos"</span>)
+<span class="kw">def</span> <span class="fn">add_todo</span>(todo: Todo):
+    todos.append(todo)
+    <span class="kw">return</span> todo
+
+<span class="dec">@app.get</span>(<span class="str">"/todos"</span>)
+<span class="kw">def</span> <span class="fn">list_todos</span>():
+    <span class="kw">return</span> todos</code></pre>
+    <div class="callout"><b>trace it</b> — <code>@app.post</code> is a <b>decorator</b> (§03). <code>Todo</code> is a <b>Pydantic</b> model (§04) validating the request body. Under the hood, FastAPI's own routing machinery uses <code>*args</code>/<code>**kwargs</code> (§01–02) to call your function no matter its signature.</div>
+  </section>
+
+  <footer>
+    built for a one-day crash course · keep this file, it works offline<br>
+    <a href="https://fastapi.tiangolo.com" target="_blank" rel="noopener">FastAPI docs</a> ·
+    <a href="https://docs.pydantic.dev" target="_blank" rel="noopener">Pydantic docs</a>
+  </footer>
+</div>
+
+<script>
+function copyCode(btn){
+  const code = btn.parentElement.querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    const original = btn.innerText;
+    btn.innerText = 'copied';
+    setTimeout(() => { btn.innerText = original; }, 1200);
+  });
+}
+</script>
+
+</body>
+</html>
